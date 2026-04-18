@@ -3,14 +3,22 @@ import bcrypt from "bcrypt";
 
 const userSchema = new mongoose.Schema(
     {
-        email:{type:String, required:true, unique:true},
-        password:{type:String, required:true},
-        fullname:{type:String, required:true},
-        contact: { type: String, required: true },
-        role:{
-            type:String,
-            enum:["seller","buyer"],
-            default:"buyer"
+        email: { type: String, required: true, unique: true },
+        fullname: { type: String, required: true },
+        contact: { type: String, required: false },
+        password: {
+            type: String,
+            required: function () {
+                return !this.googleId;
+            }
+        },
+        role: {
+            type: String,
+            enum: ["seller", "buyer"],
+            default: "buyer"
+        },
+        googleId: {
+            type: String,
         }
     }
 )
