@@ -4,7 +4,7 @@ const authSlice =createSlice({
     name:'auth',
     initialState:{
         user:null,
-        loadng:false,
+        loadng:true,
         error:null
     },
     reducers:{

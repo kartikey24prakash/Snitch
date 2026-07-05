@@ -7,21 +7,25 @@ const Login = () => {
     const { handleLogin } = useAuth();
     const navigate = useNavigate();
 
-    const [formData, setFormData] = useState({
+    const [ formData, setFormData ] = useState({
         email: '',
         password: ''
     });
 
     const handleChange = (e) => {
         const { name, value } = e.target;
-        setFormData(prev => ({ ...prev, [name]: value }));
+        setFormData(prev => ({ ...prev, [ name ]: value }));
     };
 
     const handleSubmit = async (e) => {
         e.preventDefault();
         try {
-            await handleLogin({ email: formData.email, password: formData.password });
-            navigate("/");
+            const user = await handleLogin({ email: formData.email, password: formData.password });
+            if (user.role == "buyer") {
+                navigate("/");
+            } else if (user.role == "seller") {
+                navigate("/seller/dashboard");
+            }
         } catch (error) {
             console.error("Login failed", error);
         }
@@ -36,7 +40,7 @@ const Login = () => {
             />
 
             <div
-                className="h-screen overflow-hidden flex flex-col lg:flex-row selection:bg-[#C9A96E]/30"
+                className="min-h-screen flex flex-col lg:flex-row selection:bg-[#C9A96E]/30"
                 style={{ backgroundColor: '#fbf9f6', fontFamily: "'Inter', sans-serif" }}
             >
                 {/* ── LEFT: Editorial Image Panel ── */}
@@ -78,13 +82,13 @@ const Login = () => {
 
                 {/* ── RIGHT: Form Panel ── */}
                 <div
-                    className="w-full lg:w-1/2 flex items-center justify-center h-screen px-5 sm:px-10 lg:px-16 py-6"
+                    className="w-full lg:w-1/2 flex items-center justify-center min-h-screen px-8 sm:px-14 lg:px-20 py-16"
                     style={{ backgroundColor: '#fbf9f6' }}
                 >
                     <div className="w-full max-w-sm">
 
                         {/* Mobile brand mark */}
-                        <div className="lg:hidden mb-8">
+                        <div className="lg:hidden mb-14">
                             <span
                                 className="text-sm tracking-[0.35em] uppercase"
                                 style={{ fontFamily: "'Cormorant Garamond', serif", color: '#C9A96E' }}
@@ -94,7 +98,7 @@ const Login = () => {
                         </div>
 
                         {/* Header */}
-                        <div className="mb-8">
+                        <div className="mb-14">
                             <p
                                 className="text-[10px] uppercase tracking-[0.22em] mb-4 font-medium"
                                 style={{ color: '#C9A96E' }}
@@ -102,7 +106,7 @@ const Login = () => {
                                 Sign in to Snitch
                             </p>
                             <h1
-                                className="text-4xl xl:text-5xl font-light leading-[1.1]"
+                                className="text-[2.6rem] xl:text-5xl font-light leading-[1.1]"
                                 style={{ fontFamily: "'Cormorant Garamond', serif", color: '#1b1c1a' }}
                             >
                                 Enter the Vault
@@ -110,7 +114,7 @@ const Login = () => {
                         </div>
 
                         {/* Form */}
-                        <form onSubmit={handleSubmit} className="flex flex-col gap-6">
+                        <form onSubmit={handleSubmit} className="flex flex-col gap-10">
 
                             {/* Email */}
                             <div className="flex flex-col gap-2">
