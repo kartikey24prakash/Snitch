@@ -39,7 +39,7 @@ router.get("/",getAllProducts)
  * @access Public
  */
 router.get("/detail/:id", getProductDetails)
-export default router;
+
 
 
 /**
@@ -49,3 +49,5 @@ export default router;
  */
 
 router.post("/:productId/variants", authenticateSeller , upload.array("images", 7), addProductVariant)
+
+export default router;
