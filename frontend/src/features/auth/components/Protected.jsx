@@ -11,10 +11,12 @@ const Protected = ({ children, role = "buyer" }) => {
         return <div>Loading...</div>
     }
 
+    
     if (!user) {
         return <Navigate to="/login" />
     }
 
+    console.log(user)
     if (user.role !== role) {
         return <Navigate to="/" />
     }
