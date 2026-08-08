@@ -22,7 +22,7 @@ const tokens = {
 
 const Cart = () => {
     const cartItems = useSelector(state => state.cart.items)
-    const { handleGetCart, handleIncrementCartItem } = useCart()
+    const { handleGetCart, handleIncrementCartItem ,handleDecrementCartItem} = useCart()
     const navigate = useNavigate()
 
     /* Local quantity state — key: cartItem._id, value: number */
@@ -272,7 +272,7 @@ const Cart = () => {
                                                     >
                                                         <button
                                                             id={`qty-dec-${_id}`}
-                                                            onClick={() => changeQty(_id, -1)}
+                                                            onClick={() => handleDecrementCartItem({ productId: product._id, variantId })}
                                                             className="w-9 h-9 flex items-center justify-center text-sm font-light transition-colors hover:opacity-60"
                                                             style={{ color: tokens.onSurface, borderRight: `1px solid ${tokens.outlineVariant}` }}
                                                             aria-label="Decrease quantity"
