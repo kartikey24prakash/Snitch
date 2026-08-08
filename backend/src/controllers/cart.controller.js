@@ -152,13 +152,11 @@ export const decrementCartItemQuantity = async (req, res) => {
         })
     }
 
-    const stock = await stockOfVariant(productId, variantId)
-
     const itemQuantityInCart = cart.items.find(item => item.product.toString() === productId && item.variant?.toString() === variantId)?.quantity || 0
 
     if (itemQuantityInCart - 1 < 1) {
         return res.status(400).json({
-            message: `You must have at least 1 item in your cart`,
+            message: "You must have at least 1 item in your cart",
             success: false
         })
     }
@@ -174,4 +172,37 @@ export const decrementCartItemQuantity = async (req, res) => {
         success: true
     })
 
+}
+
+export const removeCartItem = async (req, res) => {
+    const { productId, variantId } = req.params
+
+    const cart = await cartModel.findOne({ user: req.user._id })
+
+    if (!cart) {
+        return res.status(404).json({
+            message: "Cart not found",
+            success: false
+        })
+    }
+
+    const existingItem = cart.items.find(item => item.product.toString() === productId && item.variant?.toString() === variantId)
+
+    if (!existingItem) {
+        return res.status(404).json({
+            message: "Cart item not found",
+            success: false
+        })
+    }
+
+    await cartModel.findOneAndUpdate(
+        { user: req.user._id },
+        { $pull: { items: { product: productId, variant: variantId } } },
+        { new: true }
+    )
+
+    return res.status(200).json({
+        message: "Cart item removed successfully",
+        success: true
+    })
 }

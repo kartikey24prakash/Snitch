@@ -1,7 +1,7 @@
 import express from 'express';
 import {authenticateUser} from '../middlewares/auth.middleware.js';
 import {validateAddToCart, validateIncrementCartItemQuantity} from '../validator/cart.validator.js';
-import {addToCart,getCart , incrementCartItemQuantity , decrementCartItemQuantity} from '../controllers/cart.controller.js';
+import {addToCart, getCart, incrementCartItemQuantity, decrementCartItemQuantity, removeCartItem} from '../controllers/cart.controller.js';
 
 const router = express.Router();
 
@@ -13,8 +13,7 @@ const router = express.Router();
  * @argument variantId - ID of the variant to add
  * @argument quantity - Quantity of the item to add (optional, default: 1)
  */
-router.post('/add/:productId/:variantId', authenticateUser, validateAddToCart,addToCart);
-
+router.post('/add/:productId/:variantId', authenticateUser, validateAddToCart, addToCart);
 
 /**
  * @route GET /api/cart
@@ -23,7 +22,6 @@ router.post('/add/:productId/:variantId', authenticateUser, validateAddToCart,ad
  */
 router.get('/', authenticateUser, getCart)
 
-
 /**
  * @route PATCH /api/cart/quantity/increment/:productId/:variantId
  * @desc Increment item quantity in cart by one
@@ -31,13 +29,24 @@ router.get('/', authenticateUser, getCart)
  * @argument productId - ID of the product to update
  * @argument variantId - ID of the variant to update
  */
-router.patch("/quantity/increment/:productId/:variantId", authenticateUser, validateIncrementCartItemQuantity, incrementCartItemQuantity)
+router.patch('/quantity/increment/:productId/:variantId', authenticateUser, validateIncrementCartItemQuantity, incrementCartItemQuantity)
 
-
-/** * @route PATCH /api/cart/quantity/decrement/:productId/:variantId
+/**
+ * @route PATCH /api/cart/quantity/decrement/:productId/:variantId
  * @desc Decrement item quantity in cart by one
  * @access Private
+ * @argument productId - ID of the product to update
+ * @argument variantId - ID of the variant to update
  */
-router.patch("/quantity/decrement/:productId/:variantId", authenticateUser, validateIncrementCartItemQuantity, decrementCartItemQuantity)
+router.patch('/quantity/decrement/:productId/:variantId', authenticateUser, validateIncrementCartItemQuantity, decrementCartItemQuantity)
+
+/**
+ * @route DELETE /api/cart/item/:productId/:variantId
+ * @desc Remove item from cart
+ * @access Private
+ * @argument productId - ID of the product to remove
+ * @argument variantId - ID of the variant to remove
+ */
+router.delete('/item/:productId/:variantId', authenticateUser, validateIncrementCartItemQuantity, removeCartItem)
 
 export default router;
