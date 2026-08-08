@@ -1,7 +1,6 @@
-import { addItem ,getCart} from "../services/cart.api"
+import { addItem, getCart, incrementCartItemApi } from "../services/cart.api"
 import { useDispatch } from "react-redux"
-import { addItem as addItemToCart ,setItems} from "../state/cart.slice"
-
+import { incrementCartItem, setItems } from "../state/cart.slice"
 
 export const useCart = () => {
 
@@ -17,8 +16,13 @@ export const useCart = () => {
         const data = await getCart()
         dispatch(setItems(data.cart.items))
     }
+
+    async function handleIncrementCartItem({ productId, variantId }) {
+        const data = await incrementCartItemApi({ productId, variantId })
+        dispatch(incrementCartItem({ productId, variantId }))
+        return data
+    }
     
-    return { handleAddItem, handleGetCart }
+    return { handleAddItem, handleGetCart, handleIncrementCartItem }
 
 }
-
