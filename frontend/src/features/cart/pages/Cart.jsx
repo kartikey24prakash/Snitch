@@ -1,8 +1,9 @@
-import React, { useEffect } from 'react'
+import React, { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { useCart } from '../hook/useCart'
 import { Link, useNavigate } from 'react-router'
 
+/* ─── Inline styles & tokens matching the "Avenue Montaigne" design system ─── */
 const tokens = {
     surface: '#fbf9f6',
     surfaceLow: '#f5f3f0',
@@ -21,15 +22,37 @@ const tokens = {
 
 const Cart = () => {
     const cartItems = useSelector(state => state.cart.items)
-    const { handleGetCart, handleIncrementCartItem, handleDecrementCartItem, handleRemoveCartItem } = useCart()
+    const { handleGetCart, handleIncrementCartItem } = useCart()
     const navigate = useNavigate()
+
+    /* Local quantity state — key: cartItem._id, value: number */
+    const [ quantities, setQuantities ] = useState({})
 
     useEffect(() => {
         handleGetCart()
     }, [])
 
+    /* Sync local qty state when cartItems arrive */
+    useEffect(() => {
+        if (cartItems?.length) {
+            const initial = {}
+            cartItems.forEach(item => {
+                initial[ item._id ] = item.quantity ?? 1
+            })
+            setQuantities(initial)
+        }
+    }, [ cartItems ])
+
+    const changeQty = (id, delta) => {
+        setQuantities(prev => ({
+            ...prev,
+            [ id ]: Math.max(1, (prev[ id ] ?? 1) + delta),
+        }))
+    }
+
+    /* ─── Derived totals ─── */
     const subtotal = cartItems?.reduce((sum, item) => {
-        const qty = item.quantity ?? 1
+        const qty = quantities[ item._id ] ?? item.quantity ?? 1
         return sum + (item.price?.amount ?? 0) * qty
     }, 0) ?? 0
 
@@ -37,20 +60,24 @@ const Cart = () => {
     const shippingFree = subtotal >= freeShippingThreshold
     const totalPieces = cartItems?.length ?? 0
 
+    /* ─── Helpers ─── */
     const getVariantDetails = (product, variantId) => {
         if (!product?.variants || !variantId) return null
         return product.variants.find(v => v._id === variantId) ?? null
     }
 
     const getDisplayImage = (product, variant) => {
-        if (variant?.images?.length) return variant.images[0].url
-        if (product?.images?.length) return product.images[0].url
+        if (variant?.images?.length) return variant.images[ 0 ].url
+        if (product?.images?.length) return product.images[ 0 ].url
         return null
     }
 
     const formatCurrency = (amount, currency = 'INR') =>
         `${currency} ${Number(amount).toLocaleString('en-IN')}`
 
+    console.log(cartItems)
+
+    /* ─── Empty state ─── */
     if (!cartItems?.length) {
         return (
             <>
@@ -62,6 +89,27 @@ const Cart = () => {
                     className="min-h-screen flex flex-col"
                     style={{ backgroundColor: tokens.surface, fontFamily: "'Inter', sans-serif" }}
                 >
+                    {/* Nav */}
+                    <nav
+                        className="px-8 lg:px-16 xl:px-24 pt-10 pb-6 flex items-center justify-between"
+                        style={{ borderBottom: `1px solid ${tokens.surfaceHighest}` }}
+                    >
+                        <Link
+                            to="/"
+                            className="text-sm font-medium tracking-[0.35em] uppercase hover:opacity-80 transition-opacity"
+                            style={{ fontFamily: "'Cormorant Garamond', serif", color: tokens.primary }}
+                        >
+                            Snitch.
+                        </Link>
+                        <button
+                            onClick={() => navigate(-1)}
+                            className="text-[10px] uppercase tracking-[0.22em] font-medium transition-colors hover:opacity-70"
+                            style={{ color: tokens.secondary }}
+                        >
+                            Return to Archive
+                        </button>
+                    </nav>
+
                     <div className="flex-1 flex flex-col items-center justify-center gap-6 pb-24 px-8">
                         <p
                             className="text-5xl md:text-6xl font-light leading-tight"
@@ -101,6 +149,7 @@ const Cart = () => {
 
     return (
         <>
+            {/* Google Fonts */}
             <link
                 href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;1,300;1,400&family=Inter:wght@300;400;500;600&display=swap"
                 rel="stylesheet"
@@ -110,9 +159,17 @@ const Cart = () => {
                 className="min-h-screen pb-24 selection:bg-[#C9A96E]/30"
                 style={{ backgroundColor: tokens.surface, fontFamily: "'Inter', sans-serif" }}
             >
+
+
+                {/* ── Main Content ── */}
                 <div className="max-w-7xl mx-auto px-8 lg:px-16 xl:px-24 pt-12 lg:pt-20">
                     <div className="flex flex-col lg:flex-row gap-12 lg:gap-20 items-start">
+
+                        {/* ═══════════════════════════════════════════════
+                            LEFT COLUMN — Cart Items (65%)
+                        ═══════════════════════════════════════════════ */}
                         <div className="w-full lg:w-[65%]">
+                            {/* Heading */}
                             <div className="mb-10">
                                 <h1
                                     className="font-light leading-[1.05] mb-2"
@@ -132,16 +189,18 @@ const Cart = () => {
                                 </p>
                             </div>
 
+                            {/* ── Cart Item List ── */}
                             <div className="flex flex-col gap-6">
                                 {cartItems.map(item => {
-                                    const { product, variant: variantId, price, _id } = item
+                                    const { product, variant: variantId, price, product: { _id } } = item
                                     const variantDetail = getVariantDetails(product, variantId)
                                     const imageUrl = getDisplayImage(product, variantDetail)
                                     const displayPrice = price ?? variantDetail?.price ?? product?.price
-                                    const qty = item.quantity ?? 1
+                                    const qty = quantities[ _id ] ?? item.quantity ?? 1
                                     const attributes = variantDetail?.attributes ?? {}
                                     const stock = variantDetail?.stock
-                                    const stockLeft = stock === undefined ? null : Math.max(0, stock - qty)
+                                    const variantPrice = variantDetail?.price
+
 
                                     return (
                                         <div
@@ -149,6 +208,7 @@ const Cart = () => {
                                             className="flex gap-6 md:gap-8 p-6 md:p-8 transition-all duration-300"
                                             style={{ backgroundColor: tokens.surfaceLow }}
                                         >
+                                            {/* Product Image */}
                                             <div
                                                 className="flex-shrink-0 overflow-hidden"
                                                 style={{
@@ -171,8 +231,10 @@ const Cart = () => {
                                                 )}
                                             </div>
 
+                                            {/* Product Info */}
                                             <div className="flex-1 flex flex-col justify-between">
                                                 <div>
+                                                    {/* Title */}
                                                     <h2
                                                         className="font-light leading-tight mb-3"
                                                         style={{
@@ -184,9 +246,10 @@ const Cart = () => {
                                                         {product?.title}
                                                     </h2>
 
+                                                    {/* Variant Attribute Chips */}
                                                     {Object.keys(attributes).length > 0 && (
                                                         <div className="flex flex-wrap gap-2 mb-3">
-                                                            {Object.entries(attributes).map(([key, val]) => (
+                                                            {Object.entries(attributes).map(([ key, val ]) => (
                                                                 <span
                                                                     key={key}
                                                                     className="px-3 py-1 text-[9px] uppercase tracking-[0.18em] font-medium"
@@ -201,38 +264,52 @@ const Cart = () => {
                                                         </div>
                                                     )}
 
+                                                    {/* Price */}
                                                     <p
                                                         className="text-[11px] uppercase tracking-[0.2em] font-medium mb-1"
                                                         style={{ color: tokens.onSurface }}
                                                     >
                                                         {displayPrice
                                                             ? formatCurrency(displayPrice.amount, displayPrice.currency)
-                                                            : '-'}
+                                                            : '—'}
                                                     </p>
 
+                                                    {/* Stock */}
                                                     {stock !== undefined && (
                                                         <p
                                                             className="text-[10px] uppercase tracking-[0.15em] mb-4"
                                                             style={{ color: tokens.muted }}
                                                         >
-                                                            {stock > 0 ? `${stockLeft} stock left` : 'Out of stock'}
+                                                            {stock > 0 ? `${stock} in stock` : 'Out of stock'}
                                                         </p>
                                                     )}
+                                                    {
+                                                        displayPrice.amount !== variantPrice.amount && (
+                                                            <>
+                                                                {displayPrice.amount > variantPrice.amount
+                                                                    ? <p className="text-[10px] uppercase tracking-[0.15em] mb-4 text-green-800 font-bold" > you will get this at {formatCurrency(variantPrice.amount, variantPrice.currency)} save {Math.abs(variantPrice.amount - displayPrice.amount)}.  </p>
+                                                                    : <p className="text-[10px] uppercase tracking-[0.15em] mb-4 text-red-600 font-bold" > Warning this product will cost you {Math.abs(variantPrice.amount - displayPrice.amount)} more.  </p>
+                                                                }
+                                                            </>
+                                                        )
+                                                    }
                                                 </div>
 
+                                                {/* Bottom Row: Quantity + Remove */}
                                                 <div className="flex items-center justify-between flex-wrap gap-4">
+                                                    {/* Quantity Stepper */}
                                                     <div
                                                         className="flex items-center"
                                                         style={{ border: `1px solid ${tokens.outlineVariant}` }}
                                                     >
                                                         <button
                                                             id={`qty-dec-${_id}`}
-                                                            onClick={() => handleDecrementCartItem({ productId: product._id, variantId })}
+                                                            onClick={() => changeQty(_id, -1)}
                                                             className="w-9 h-9 flex items-center justify-center text-sm font-light transition-colors hover:opacity-60"
                                                             style={{ color: tokens.onSurface, borderRight: `1px solid ${tokens.outlineVariant}` }}
                                                             aria-label="Decrease quantity"
                                                         >
-                                                            -
+                                                            −
                                                         </button>
                                                         <span
                                                             className="w-10 text-center text-[11px] tracking-[0.12em] font-medium select-none"
@@ -242,7 +319,7 @@ const Cart = () => {
                                                         </span>
                                                         <button
                                                             id={`qty-inc-${_id}`}
-                                                            onClick={() => handleIncrementCartItem({ productId: product._id, variantId })}
+                                                            onClick={() => handleIncrementCartItem({ productId: _id, variantId })}
                                                             className="w-9 h-9 flex items-center justify-center text-sm font-light transition-colors hover:opacity-60"
                                                             style={{ color: tokens.onSurface, borderLeft: `1px solid ${tokens.outlineVariant}` }}
                                                             aria-label="Increase quantity"
@@ -251,9 +328,9 @@ const Cart = () => {
                                                         </button>
                                                     </div>
 
+                                                    {/* Remove */}
                                                     <button
                                                         id={`remove-${_id}`}
-                                                        onClick={() => handleRemoveCartItem({ productId: product._id, variantId })}
                                                         className="text-[10px] uppercase tracking-[0.22em] font-medium transition-all duration-200 hover:underline hover:opacity-70"
                                                         style={{ color: tokens.muted }}
                                                     >
@@ -266,6 +343,7 @@ const Cart = () => {
                                 })}
                             </div>
 
+                            {/* Policy strip */}
                             <div
                                 className="mt-10 pt-8 grid grid-cols-3 gap-4 text-[10px] uppercase tracking-[0.12em]"
                                 style={{ borderTop: `1px solid ${tokens.surfaceHighest}`, color: tokens.muted }}
@@ -285,11 +363,15 @@ const Cart = () => {
                             </div>
                         </div>
 
+                        {/* ═══════════════════════════════════════════════
+                            RIGHT COLUMN — Order Summary (35%, Sticky)
+                        ═══════════════════════════════════════════════ */}
                         <div className="w-full lg:w-[35%] lg:sticky lg:top-28">
                             <div
                                 className="p-8"
                                 style={{ backgroundColor: tokens.surfaceLowest, boxShadow: '0 20px 40px rgba(27,28,26,0.04)' }}
                             >
+                                {/* Heading */}
                                 <h2
                                     className="font-light mb-6"
                                     style={{
@@ -301,8 +383,10 @@ const Cart = () => {
                                     The Total
                                 </h2>
 
+                                {/* Tonal divider */}
                                 <div className="mb-6" style={{ height: 1, backgroundColor: tokens.surfaceHighest }} />
 
+                                {/* Line items */}
                                 <div className="flex flex-col gap-4 mb-6">
                                     <div className="flex justify-between items-baseline">
                                         <span
@@ -350,8 +434,10 @@ const Cart = () => {
                                     </div>
                                 </div>
 
+                                {/* Total divider */}
                                 <div className="mb-6" style={{ height: 1, backgroundColor: tokens.surfaceHighest }} />
 
+                                {/* Grand Total */}
                                 <div className="flex justify-between items-baseline mb-8">
                                     <span
                                         className="text-[10px] uppercase tracking-[0.22em] font-medium"
@@ -367,6 +453,7 @@ const Cart = () => {
                                     </span>
                                 </div>
 
+                                {/* Primary CTA */}
                                 <button
                                     id="proceed-checkout"
                                     className="w-full py-4 mb-3 text-[11px] uppercase tracking-[0.25em] font-medium transition-all duration-300"
@@ -386,6 +473,7 @@ const Cart = () => {
                                     Proceed to Checkout
                                 </button>
 
+                                {/* Secondary ghost CTA */}
                                 <button
                                     id="continue-shopping"
                                     className="w-full py-4 text-[11px] uppercase tracking-[0.25em] font-medium transition-all duration-300"
@@ -405,14 +493,16 @@ const Cart = () => {
                                     Continue Shopping
                                 </button>
 
+                                {/* Policy footnote */}
                                 <p
                                     className="mt-6 text-center text-[9px] uppercase tracking-[0.14em] leading-relaxed"
                                     style={{ color: tokens.muted }}
                                 >
-                                    Free returns within 14 days � Authenticity guaranteed
+                                    Free returns within 14 days · Authenticity guaranteed
                                 </p>
                             </div>
                         </div>
+
                     </div>
                 </div>
             </div>
