@@ -1,7 +1,7 @@
 import express from 'express';
 import {authenticateUser} from '../middlewares/auth.middleware.js';
 import {validateAddToCart, validateIncrementCartItemQuantity} from '../validator/cart.validator.js';
-import {addToCart, getCart, incrementCartItemQuantity, decrementCartItemQuantity, removeCartItem} from '../controllers/cart.controller.js';
+import {addToCart, getCart, incrementCartItemQuantity, decrementCartItemQuantity, removeCartItem,createOrderController,verifyOrderController} from '../controllers/cart.controller.js';
 
 const router = express.Router();
 
@@ -48,5 +48,13 @@ router.patch('/quantity/decrement/:productId/:variantId', authenticateUser, vali
  * @argument variantId - ID of the variant to remove
  */
 router.delete('/item/:productId/:variantId', authenticateUser, validateIncrementCartItemQuantity, removeCartItem)
+
+/**
+ * @route POST /api/cart/payment/create/order
+ */
+router.post("/payment/create/order", authenticateUser, createOrderController)
+
+
+router.post("/payment/verify/order", authenticateUser, verifyOrderController)
 
 export default router;
