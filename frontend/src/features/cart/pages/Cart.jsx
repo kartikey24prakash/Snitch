@@ -21,12 +21,15 @@ const tokens = {
     outline: '#7f7668',
 }
 
+const formatCurrency = (amount, currency = 'INR') =>
+    `${currency} ${Number(amount ?? 0).toLocaleString('en-IN')}`
+
 const Cart = () => {
     const cart = useSelector(state => state.cart)
     const { handleGetCart, handleIncrementCartItem ,handleDecrementCartItem, handleRemoveCartItem,handleCreateCartOrder,handleVerifyCartOrder} = useCart()
     const navigate = useNavigate()
     const { error, isLoading, Razorpay } = useRazorpay();
-    const user = useSelector(state => state.user)
+    const user = useSelector(state => state.auth.user)
 
     /* Local quantity state — key: cartItem._id, value: number */
     const [ quantities, setQuantities ] = useState({})
@@ -50,8 +53,15 @@ const Cart = () => {
 
     /* ─── Helpers ─── */
     const getVariantDetails = (product, variantId) => {
-        if (!product?.variants || !variantId) return null
-        return product.variants
+        const variants = Array.isArray(product?.variants)
+            ? product.variants
+            : Array.isArray(product?.variants?.variants)
+                ? product.variants.variants
+                : []
+
+        if (!variants.length || !variantId) return null
+
+        return variants.find(variant => variant._id === variantId || variant._id?.toString?.() === variantId) ?? null
     }
 
     const getDisplayImage = (product, variant) => {
@@ -60,8 +70,6 @@ const Cart = () => {
         return null
     }
 
-    const formatCurrency = (amount, currency = 'INR') =>
-        `${currency} ${Number(amount).toLocaleString('en-IN')}`
 
      async function handleCheckout() {
         const order = await handleCreateCartOrder()
@@ -80,7 +88,29 @@ const Cart = () => {
                 const isValid = await handleVerifyCartOrder(response)
 
                 if (isValid) {
-                    navigate(`/order-success?order_id=${response?.razorpay_order_id}`)
+                    const orderSummary = {
+                        orderId: response?.razorpay_order_id,
+                        paymentId: response?.razorpay_payment_id,
+                        totalPrice: cart?.totalPrice ?? 0,
+                        currency: cart?.currency ?? 'INR',
+                        items: (cart?.items ?? []).map(item => {
+                            const variantDetail = getVariantDetails(item.product, item.variant)
+                            const displayPrice = item.price ?? variantDetail?.price ?? item.product?.price
+
+                            return {
+                                id: `${item.product?._id}-${item.variant}`,
+                                title: item.product?.title,
+                                quantity: item.quantity,
+                                image: getDisplayImage(item.product, variantDetail),
+                                attributes: variantDetail?.attributes ?? {},
+                                price: displayPrice,
+                            }
+                        }),
+                    }
+
+                    navigate(`/order-success?order_id=${response?.razorpay_order_id}`, {
+                        state: { orderSummary },
+                    })
                 }
             },
             prefill: {
@@ -202,6 +232,7 @@ const Cart = () => {
                                     const attributes = variantDetail?.attributes ?? {}
                                     const stock = variantDetail?.stock
                                     const variantPrice = variantDetail?.price
+                                    const hasPriceDifference = displayPrice?.amount !== undefined && variantPrice?.amount !== undefined && displayPrice.amount !== variantPrice.amount
 
 
                                     return (
@@ -286,7 +317,7 @@ const Cart = () => {
                                                         </p>
                                                     )}
                                                     {
-                                                        displayPrice.amount !== variantPrice.amount && (
+                                                        hasPriceDifference && (
                                                             <>
                                                                 {displayPrice.amount > variantPrice.amount
                                                                     ? <p className="text-[10px] uppercase tracking-[0.15em] mb-4 text-green-800 font-bold" > you will get this at {formatCurrency(variantPrice.amount, variantPrice.currency)} save {Math.abs(variantPrice.amount - displayPrice.amount)}.  </p>
@@ -515,3 +546,5 @@ const Cart = () => {
 }
 
 export default Cart
+
+

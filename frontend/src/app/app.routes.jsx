@@ -8,10 +8,10 @@ import Home from "../features/products/pages/Home";
 import ProductDetail from "../features/products/pages/ProductDetails";
 import SellerProductDetails from "../features/products/pages/SellerProductDetails";
 import Cart from "../features/cart/pages/Cart";
+import OrderSuccess from "../features/cart/pages/OrderSuccess";
 import AppLayout from "./Applayout";
 
 export const routes = createBrowserRouter([
-
     {
         path: "/register",
         element: <Register />,
@@ -29,38 +29,33 @@ export const routes = createBrowserRouter([
             },
             {
                 path: "/product/:productId",
-                element: <ProductDetail />
+                element: <ProductDetail />,
             },
             {
                 path: "/cart",
-                element: <Protected> <Cart /></Protected>
+                element: <Protected><Cart /></Protected>,
+            },
+            {
+                path: "/order-success",
+                element: <OrderSuccess />,
             },
             {
                 path: "/seller",
                 children: [
                     {
                         path: "/seller/create-product",
-
-                        element: <Protected role="seller" >
-                            <CreateProduct />
-                        </Protected>
+                        element: <Protected role="seller"><CreateProduct /></Protected>,
                     },
                     {
                         path: "/seller/dashboard",
-                        element: <Protected role="seller" >
-                            <Dashboard />
-                        </Protected>
+                        element: <Protected role="seller"><Dashboard /></Protected>,
                     },
                     {
                         path: "/seller/product/:productId",
-                        element: <Protected role="seller" >
-                            <SellerProductDetails />
-                        </Protected>
-                    }
-                ]
-            }
-        ]
-    }
-
-
+                        element: <Protected role="seller"><SellerProductDetails /></Protected>,
+                    },
+                ],
+            },
+        ],
+    },
 ])
