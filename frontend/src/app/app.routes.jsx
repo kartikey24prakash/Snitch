@@ -9,6 +9,7 @@ import ProductDetail from "../features/products/pages/ProductDetails";
 import SellerProductDetails from "../features/products/pages/SellerProductDetails";
 import Cart from "../features/cart/pages/Cart";
 import OrderSuccess from "../features/cart/pages/OrderSuccess";
+import OrderHistory from "../features/cart/pages/OrderHistory";
 import AppLayout from "./Applayout";
 
 export const routes = createBrowserRouter([
@@ -36,8 +37,12 @@ export const routes = createBrowserRouter([
                 element: <Protected><Cart /></Protected>,
             },
             {
+                path: "/orders",
+                element: <Protected><OrderHistory /></Protected>,
+            },
+            {
                 path: "/order-success",
-                element: <OrderSuccess />,
+                element: <Protected><OrderSuccess /></Protected>,
             },
             {
                 path: "/seller",

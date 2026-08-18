@@ -9,9 +9,14 @@ const cartSlice = createSlice({
     },
     reducers: {
         setCart: (state, action) => {
-            state.items = action.payload.items;
-            state.totalPrice = action.payload.totalPrice;
-            state.currency = action.payload.currency;
+            state.items = action.payload?.items ?? [];
+            state.totalPrice = action.payload?.totalPrice ?? null;
+            state.currency = action.payload?.currency ?? null;
+        },
+        clearCart: (state) => {
+            state.items = [];
+            state.totalPrice = null;
+            state.currency = null;
         },
         addItem: (state, action) => {
             state.items.push(action.payload)
@@ -46,5 +51,5 @@ const cartSlice = createSlice({
     }
 })
 
-export const { setCart, addItem, incrementCartItem, decrementCartItem, removeCartItem } = cartSlice.actions
+export const { setCart, clearCart, addItem, incrementCartItem, decrementCartItem, removeCartItem } = cartSlice.actions
 export default cartSlice.reducer

@@ -1,5 +1,6 @@
-import React from 'react'
+import React, { useEffect, useState } from 'react'
 import { useLocation, Link } from 'react-router'
+import { getOrderByReference } from '../services/order.api'
 
 const tokens = {
     surface: '#fbf9f6',
@@ -25,12 +26,66 @@ const formatAttributes = (attributes = {}) => {
     return values.length ? values.join(' / ') : 'Standard Selection'
 }
 
+const normalizeOrder = (order, fallbackOrderId) => {
+    if (!order) return null
+
+    return {
+        orderId: order.razorpay?.orderId || fallbackOrderId,
+        paymentId: order.razorpay?.paymentId,
+        totalPrice: order.price?.amount ?? 0,
+        currency: order.price?.currency ?? 'INR',
+        items: (order.orderItems ?? []).map(item => ({
+            id: `${item.productId}-${item.variantId}`,
+            title: item.title,
+            quantity: item.quantity,
+            image: item.images?.[0]?.url,
+            attributes: item.attributes ? Object.fromEntries(Object.entries(item.attributes)) : {},
+            price: item.price,
+        })),
+    }
+}
+
 const OrderSuccess = () => {
     const location = useLocation()
 
     const queryParams = new URLSearchParams(location.search)
     const orderId = queryParams.get('order_id') || 'SN-00000'
-    const orderSummary = location.state?.orderSummary
+    const [orderSummary, setOrderSummary] = useState(location.state?.orderSummary ?? null)
+    const [isLoadingOrder, setIsLoadingOrder] = useState(false)
+
+    useEffect(() => {
+        let ignore = false
+
+        async function loadOrder() {
+            if (orderSummary || !orderId || orderId === 'SN-00000') {
+                return
+            }
+
+            try {
+                setIsLoadingOrder(true)
+                const data = await getOrderByReference(orderId)
+
+                if (!ignore) {
+                    setOrderSummary(normalizeOrder(data.order, orderId))
+                }
+            } catch (_error) {
+                if (!ignore) {
+                    setOrderSummary(null)
+                }
+            } finally {
+                if (!ignore) {
+                    setIsLoadingOrder(false)
+                }
+            }
+        }
+
+        loadOrder()
+
+        return () => {
+            ignore = true
+        }
+    }, [orderId, orderSummary])
+
     const items = orderSummary?.items ?? []
     const hasItems = items.length > 0
     const subtotal = orderSummary?.totalPrice ?? 0
@@ -96,7 +151,11 @@ const OrderSuccess = () => {
                                     Order Summary{hasItems ? ` (${items.length})` : ''}
                                 </h3>
 
-                                {hasItems ? (
+                                {isLoadingOrder ? (
+                                    <p style={{ color: tokens.onSurfaceVariant }}>
+                                        Loading your confirmed order details...
+                                    </p>
+                                ) : hasItems ? (
                                     <div className="space-y-6">
                                         {items.map(item => (
                                             <div key={item.id} className="flex gap-6 items-center">

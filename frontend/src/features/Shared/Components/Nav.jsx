@@ -1,9 +1,8 @@
 import React from 'react'
 import { useSelector } from 'react-redux'
-import { useNavigate, Link } from 'react-router'
+import { Link } from 'react-router'
 
 const Nav = () => {
-    const navigate = useNavigate()
     const user = useSelector(state => state.auth.user)
     const cartItems = useSelector(state => state.cart.items)
 
@@ -19,8 +18,10 @@ const Nav = () => {
                 {user ? (
                     <>
                         <span style={{ color: '#1b1c1a' }}>{user.fullname}</span>
-                        {user.role === 'seller' && (
+                        {user.role === 'seller' ? (
                             <Link to="/seller/dashboard" className="transition-colors hover:text-[#C9A96E]">Seller Dashboard</Link>
+                        ) : (
+                            <Link to="/orders" className="transition-colors hover:text-[#C9A96E]">Orders</Link>
                         )}
                         <Link
                             to="/cart"

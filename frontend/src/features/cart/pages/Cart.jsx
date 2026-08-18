@@ -85,9 +85,9 @@ const Cart = () => {
             order_id: order.id, // Generate order_id on server
             handler: async (response) => {
 
-                const isValid = await handleVerifyCartOrder(response)
+                const verification = await handleVerifyCartOrder(response)
 
-                if (isValid) {
+                if (verification?.success) {
                     const orderSummary = {
                         orderId: response?.razorpay_order_id,
                         paymentId: response?.razorpay_payment_id,
@@ -546,5 +546,6 @@ const Cart = () => {
 }
 
 export default Cart
+
 
 
