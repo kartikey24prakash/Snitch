@@ -9,5 +9,6 @@ export const stockOfVariant = async (productId, variantId) => {
 
     const variant = product?.variants?.find(variant => variant._id.toString() === variantId)
 
-    return variant?.stock
+    // Fall back to base product stock if variant not found
+    return variant?.stock ?? product?.stock ?? 0
 }

@@ -34,6 +34,17 @@ const Cart = () => {
     /* Local quantity state — key: cartItem._id, value: number */
     const [ quantities, setQuantities ] = useState({})
 
+    const [ shippingAddress, setShippingAddress ] = useState({
+        fullname: user?.fullname || '',
+        line1: '',
+        line2: '',
+        city: '',
+        state: '',
+        pincode: '',
+        phone: user?.contact || '',
+    })
+    const [ addressError, setAddressError ] = useState('')
+
     useEffect(() => {
         handleGetCart()
     }, [])
@@ -72,9 +83,15 @@ const Cart = () => {
 
 
      async function handleCheckout() {
-        const order = await handleCreateCartOrder()
-        console.log(order)
+        const { line1, city, state: addrState, pincode } = shippingAddress
+        if (!line1 || !city || !addrState || !pincode) {
+            setAddressError('Please fill in all required address fields before proceeding.')
+            return
+        }
+        setAddressError('')
 
+        const order = await handleCreateCartOrder({ shippingAddress })
+        console.log(order)
 
         const options = {
             key: "rzp_test_TOZjfrDBXXsQ78",
@@ -485,6 +502,40 @@ const Cart = () => {
                                     >
                                         {formatCurrency(cart.totalPrice)}
                                     </span>
+                                </div>
+
+                                {/* ── Shipping Address Form ── */}
+                                <div className="mb-6 space-y-3">
+                                    <p className="text-[10px] uppercase tracking-[0.2em]" style={{ color: tokens.secondary }}>
+                                        Delivery Address
+                                    </p>
+                                    {[
+                                        { key: 'fullname', placeholder: 'Full name', required: false },
+                                        { key: 'line1', placeholder: 'Address line 1 *', required: true },
+                                        { key: 'line2', placeholder: 'Address line 2 (optional)', required: false },
+                                        { key: 'city', placeholder: 'City *', required: true },
+                                        { key: 'state', placeholder: 'State *', required: true },
+                                        { key: 'pincode', placeholder: 'PIN code *', required: true },
+                                        { key: 'phone', placeholder: 'Phone number', required: false },
+                                    ].map(({ key, placeholder }) => (
+                                        <input
+                                            key={key}
+                                            type="text"
+                                            placeholder={placeholder}
+                                            value={shippingAddress[key]}
+                                            onChange={e => setShippingAddress(prev => ({ ...prev, [key]: e.target.value }))}
+                                            className="w-full px-3 py-2 text-[11px] outline-none"
+                                            style={{
+                                                backgroundColor: tokens.surfaceLow,
+                                                border: `1px solid ${tokens.surfaceHighest}`,
+                                                color: tokens.onSurface,
+                                                fontFamily: "'Inter', sans-serif",
+                                            }}
+                                        />
+                                    ))}
+                                    {addressError && (
+                                        <p className="text-[10px]" style={{ color: '#c0392b' }}>{addressError}</p>
+                                    )}
                                 </div>
 
                                 {/* Primary CTA */}

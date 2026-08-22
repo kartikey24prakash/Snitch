@@ -34,8 +34,10 @@ export const removeCartItemApi = async ({ productId, variantId }) => {
 }
 
 
-export const createCartOrder = async () => {
-    const response = await cartApiInstance.post("/payment/create/order")
+export const createCartOrder = async ({ shippingAddress } = {}) => {
+    const response = await cartApiInstance.post("/payment/create/order", {
+        shippingAddress: shippingAddress || null,
+    })
     return response.data
 }
 

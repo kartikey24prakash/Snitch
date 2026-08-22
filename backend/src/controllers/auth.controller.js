@@ -118,7 +118,7 @@ export const googleCallback = asyncHandler(async (req, res) => {
     })
 
     const redirectBase = config.NODE_ENV === "production"
-        ? process.env.CLIENT_URL || "/"
+        ? config.CLIENT_URL
         : "http://localhost:5173";
 
     res.redirect(redirectBase + "/")

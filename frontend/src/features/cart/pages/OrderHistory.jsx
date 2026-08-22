@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router'
-import { getOrders } from '../services/order.api'
+import { getOrders, cancelOrderApi } from '../services/order.api'
 
 const tokens = {
     surface: '#fbf9f6',
@@ -63,6 +63,17 @@ const OrderHistory = () => {
         }
     }, [])
 
+    async function handleCancel(orderId) {
+        try {
+            await cancelOrderApi(orderId)
+            setOrders(prev => prev.map(o =>
+                o._id === orderId ? { ...o, status: 'cancelled' } : o
+            ))
+        } catch (_err) {
+            // silent — status stays unchanged
+        }
+    }
+
     return (
         <>
             <link
@@ -120,6 +131,15 @@ const OrderHistory = () => {
                                             <p>Placed on {formatDate(order.createdAt)}</p>
                                             <p>Status: <span style={{ color: tokens.onSurface }}>{order.status}</span></p>
                                             <p>Total: <span style={{ color: tokens.onSurface }}>{formatCurrency(order.price?.amount, order.price?.currency)}</span></p>
+                                            {order.status === 'confirmed' && (
+                                                <button
+                                                    onClick={() => handleCancel(order._id)}
+                                                    className="mt-2 text-[10px] uppercase tracking-[0.18em] underline"
+                                                    style={{ color: '#c0392b' }}
+                                                >
+                                                    Cancel Order
+                                                </button>
+                                            )}
                                         </div>
                                     </div>
 

@@ -30,8 +30,8 @@ export const useCart = () => {
         dispatch(removeCartItem({ productId, variantId }))
     }
 
-    async function handleCreateCartOrder() {
-        const data = await createCartOrder()
+    async function handleCreateCartOrder({ shippingAddress } = {}) {
+        const data = await createCartOrder({ shippingAddress })
         return data.order
     }
 

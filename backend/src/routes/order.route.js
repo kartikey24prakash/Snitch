@@ -1,6 +1,6 @@
 import express from "express";
 import { authenticateUser, authenticateSeller } from "../middlewares/auth.middleware.js";
-import { getOrderById, getOrderByReference, getOrders, updateOrderStatus } from "../controllers/order.controller.js";
+import { getOrderById, getOrderByReference, getOrders, updateOrderStatus, cancelOrder } from "../controllers/order.controller.js";
 
 const router = express.Router();
 
@@ -14,5 +14,12 @@ router.get("/:orderId", authenticateUser, getOrderById);
  * @access Private (Seller only)
  */
 router.patch("/:orderId/status", authenticateSeller, updateOrderStatus);
+
+/**
+ * @route DELETE /api/orders/:orderId
+ * @description Cancel an order (buyer only, confirmed status only)
+ * @access Private (Buyer)
+ */
+router.delete("/:orderId", authenticateUser, cancelOrder);
 
 export default router;

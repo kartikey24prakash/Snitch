@@ -10,6 +10,11 @@ export const getOrders = async () => {
     return response.data;
 };
 
+export const cancelOrderApi = async (orderId) => {
+    const response = await orderApiInstance.delete(`/${orderId}`);
+    return response.data;
+};
+
 export const getOrderById = async (orderId) => {
     const response = await orderApiInstance.get(`/${orderId}`);
     return response.data;

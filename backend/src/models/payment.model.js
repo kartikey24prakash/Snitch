@@ -30,9 +30,17 @@ const paymentSchema = new mongoose.Schema({
             quantity: Number,
             images: [ { url: String } ],
             description: String,
+            attributes: {
+                type: Map,
+                of: String,
+            },
             price: priceSchema
         }
-    ]
+    ],
+    shippingAddress: {
+        type: mongoose.Schema.Types.Mixed,
+        default: null,
+    },
 })
 
 

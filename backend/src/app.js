@@ -9,6 +9,7 @@ import cors from "cors";
 import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20"
 import { config } from "./config/config.js";
+import rateLimit from "express-rate-limit";
 
 const app = express();
 
@@ -18,10 +19,19 @@ app.use(express.urlencoded({ extended: true }));
 app.use(cookieParser());
 
 app.use(cors({
-    origin: "http://localhost:5173",
-    methods: [ "GET", "POST", "PUT", "DELETE" ],
+    origin: config.CLIENT_URL,
+    methods: [ "GET", "POST", "PUT", "PATCH", "DELETE" ],
     credentials: true
 }))
+
+// Rate limiter for auth routes — max 20 requests per 15 minutes per IP
+const authLimiter = rateLimit({
+    windowMs: 15 * 60 * 1000,
+    max: 20,
+    standardHeaders: true,
+    legacyHeaders: false,
+    message: { message: "Too many requests, please try again later.", success: false },
+});
 
 app.use(passport.initialize());
 passport.use(new GoogleStrategy({
@@ -36,7 +46,7 @@ app.get("/", (_req, res) => {
     res.status(200).json({ message: "Server is running" });
 });
 
-app.use("/api/auth", authRouter);
+app.use("/api/auth", authLimiter, authRouter);
 
 app.use("/api/products", productRouter);    
 
@@ -53,4 +63,5 @@ app.use((err, req, res, next) => {
 });
 
 export default app;
+
 

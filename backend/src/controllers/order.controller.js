@@ -116,3 +116,42 @@ export const updateOrderStatus = asyncHandler(async (req, res) => {
         order,
     });
 });
+
+export const cancelOrder = asyncHandler(async (req, res) => {
+    const { orderId } = req.params;
+
+    if (!mongoose.Types.ObjectId.isValid(orderId)) {
+        return res.status(400).json({
+            message: "Invalid order id",
+            success: false,
+        });
+    }
+
+    const order = await orderModel.findOne({
+        _id: orderId,
+        user: req.user._id,
+    });
+
+    if (!order) {
+        return res.status(404).json({
+            message: "Order not found",
+            success: false,
+        });
+    }
+
+    if (order.status !== "confirmed") {
+        return res.status(400).json({
+            message: "Only confirmed orders can be cancelled",
+            success: false,
+        });
+    }
+
+    order.status = "cancelled";
+    await order.save();
+
+    return res.status(200).json({
+        message: "Order cancelled successfully",
+        success: true,
+        order,
+    });
+});

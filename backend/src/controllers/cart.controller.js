@@ -235,6 +235,8 @@ export const createOrderController = asyncHandler(async (req, res) => {
         });
     }
 
+    const { shippingAddress } = req.body;
+
     const order = await createOrder({ amount: cart.totalPrice, currency: cart.currency });
 
     await paymentModel.create({
@@ -246,6 +248,7 @@ export const createOrderController = asyncHandler(async (req, res) => {
             amount: cart.totalPrice,
             currency: cart.currency,
         },
+        shippingAddress: shippingAddress || null,
         orderItems: cart.items.map(item => {
             const resolvedVariant = getResolvedVariant(item.product, item.variant);
 
@@ -318,6 +321,7 @@ export const verifyOrderController = asyncHandler(async (req, res) => {
         user: payment.user,
         payment: payment._id,
         price: payment.price,
+        shippingAddress: payment.shippingAddress || null,
         razorpay: {
             orderId: payment.razorpay.orderId,
             paymentId: payment.razorpay.paymentId,
