@@ -8,6 +8,7 @@ import paymentModel from "../models/payment.model.js";
 import orderModel from "../models/order.model.js";
 import { validatePaymentVerification } from "razorpay/dist/utils/razorpay-utils.js";
 import { config } from "../config/config.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
 const getResolvedVariant = (product, variantId) => {
     const variants = Array.isArray(product?.variants)
@@ -19,7 +20,7 @@ const getResolvedVariant = (product, variantId) => {
     return variants.find(item => item._id?.toString?.() === variantId?.toString?.()) || variants[0] || null;
 };
 
-export const addToCart = async (req, res) => {
+export const addToCart = asyncHandler(async (req, res) => {
     const { productId, variantId } = req.params;
     const { quantity = 1 } = req.body;
 
@@ -81,9 +82,9 @@ export const addToCart = async (req, res) => {
         message: "Product added to cart successfully",
         success: true,
     });
-};
+});
 
-export const getCart = async (req, res) => {
+export const getCart = asyncHandler(async (req, res) => {
     const user = req.user;
 
     let cart = await getCartDetails(user._id);
@@ -97,9 +98,9 @@ export const getCart = async (req, res) => {
         success: true,
         cart,
     });
-};
+});
 
-export const incrementCartItemQuantity = async (req, res) => {
+export const incrementCartItemQuantity = asyncHandler(async (req, res) => {
     const { productId, variantId } = req.params;
 
     const product = await productModel.findOne({
@@ -144,9 +145,9 @@ export const incrementCartItemQuantity = async (req, res) => {
         message: "Cart item quantity incremented successfully",
         success: true,
     });
-};
+});
 
-export const decrementCartItemQuantity = async (req, res) => {
+export const decrementCartItemQuantity = asyncHandler(async (req, res) => {
     const { productId, variantId } = req.params;
 
     const product = await productModel.findOne({
@@ -189,9 +190,9 @@ export const decrementCartItemQuantity = async (req, res) => {
         message: "Cart item quantity decremented successfully",
         success: true,
     });
-};
+});
 
-export const removeCartItem = async (req, res) => {
+export const removeCartItem = asyncHandler(async (req, res) => {
     const { productId, variantId } = req.params;
 
     const cart = await cartModel.findOne({ user: req.user._id });
@@ -222,9 +223,9 @@ export const removeCartItem = async (req, res) => {
         message: "Cart item removed successfully",
         success: true,
     });
-};
+});
 
-export const createOrderController = async (req, res) => {
+export const createOrderController = asyncHandler(async (req, res) => {
     const cart = await getCartDetails(req.user._id);
 
     if (!cart) {
@@ -269,9 +270,9 @@ export const createOrderController = async (req, res) => {
         success: true,
         order,
     });
-};
+});
 
-export const verifyOrderController = async (req, res) => {
+export const verifyOrderController = asyncHandler(async (req, res) => {
     const {
         razorpay_order_id,
         razorpay_payment_id,
@@ -339,6 +340,16 @@ export const verifyOrderController = async (req, res) => {
         { $set: { items: [] } },
     );
 
+    // Decrement stock for each purchased variant
+    await Promise.all(
+        savedOrder.orderItems.map(item =>
+            productModel.updateOne(
+                { _id: item.productId, "variants._id": item.variantId },
+                { $inc: { "variants.$.stock": -item.quantity } },
+            )
+        )
+    );
+
     return res.status(200).json({
         message: "Payment verified successfully",
         success: true,
@@ -347,5 +358,4 @@ export const verifyOrderController = async (req, res) => {
             razorpayOrderId: savedOrder.razorpay.orderId,
         },
     });
-};
-
+});

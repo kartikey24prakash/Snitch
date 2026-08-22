@@ -43,5 +43,14 @@ app.use("/api/products", productRouter);
 app.use("/api/cart", cartRouter);
 app.use("/api/orders", orderRouter);
 
+// Global error handler
+app.use((err, req, res, next) => {
+    console.error(err);
+    res.status(err.status || 500).json({
+        message: err.message || "Internal server error",
+        success: false,
+    });
+});
+
 export default app;
 

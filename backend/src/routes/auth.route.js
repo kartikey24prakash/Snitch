@@ -1,5 +1,5 @@
 import {Router} from "express";
-import { register ,login,googleCallback, getMe} from "../controllers/auth.controller.js";
+import { register ,login, logout, googleCallback, getMe} from "../controllers/auth.controller.js";
 import passport from "passport";
 
 
@@ -29,5 +29,7 @@ router.get('/google/callback',
  * @access Private
  */
 router.get('/me',authenticateUser,getMe)
+
+router.post('/logout', logout)
 
 export default router;

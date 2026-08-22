@@ -1,8 +1,9 @@
 import productModel from "../models/product.model.js";
 import userModel from "../models/user.model.js";
 import { uploadFile } from "../services/storage.service.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
-export const createProduct = async (req, res) => {
+export const createProduct = asyncHandler(async (req, res) => {
 
     const {title, description , priceAmount, priceCurrency} = req.body
 
@@ -31,9 +32,9 @@ export const createProduct = async (req, res) => {
         success: true,
         product
     })
-}
+})
 
-export async function getSellerProducts(req, res) {
+export const getSellerProducts = asyncHandler(async (req, res) => {
     const seller = req.user;
 
     const products = await productModel.find({ seller: seller._id });
@@ -44,20 +45,33 @@ export async function getSellerProducts(req, res) {
         success: true,
         products
     })
-}
+})
 
-export async function getAllProducts(req, res) {
-    const products = await productModel.find()
+export const getAllProducts = asyncHandler(async (req, res) => {
+    const { search = "", page = 1, limit = 20 } = req.query;
+
+    const filter = search
+        ? { title: { $regex: search, $options: "i" } }
+        : {};
+
+    const skip = (Number(page) - 1) * Number(limit);
+
+    const [products, total] = await Promise.all([
+        productModel.find(filter).skip(skip).limit(Number(limit)),
+        productModel.countDocuments(filter),
+    ]);
 
     return res.status(200).json({
         message: "Products fetched successfully",
         success: true,
-        products
+        products,
+        total,
+        page: Number(page),
     })
-}
+})
 
 
-export async function getProductDetails(req, res) {
+export const getProductDetails = asyncHandler(async (req, res) => {
     const { id } = req.params;
 
     const product = await productModel.findById(id)
@@ -74,11 +88,11 @@ export async function getProductDetails(req, res) {
         success: true,
         product
     })
-}
+})
 
 
 
-export async function addProductVariant(req, res) {
+export const addProductVariant = asyncHandler(async (req, res) => {
 
     const productId = req.params.productId;
 
@@ -130,4 +144,63 @@ export async function addProductVariant(req, res) {
         product
     })
 
-}
+})
+
+export const updateProduct = asyncHandler(async (req, res) => {
+    const { productId } = req.params;
+
+    const product = await productModel.findOne({
+        _id: productId,
+        seller: req.user._id,
+    });
+
+    if (!product) {
+        return res.status(404).json({
+            message: "Product not found",
+            success: false,
+        });
+    }
+
+    const { title, description, priceAmount, priceCurrency } = req.body;
+
+    if (title) product.title = title;
+    if (description) product.description = description;
+    if (priceAmount) product.price.amount = priceAmount;
+    if (priceCurrency) product.price.currency = priceCurrency;
+
+    if (req.files && req.files.length > 0) {
+        const newImages = await Promise.all(req.files.map(file =>
+            uploadFile({ buffer: file.buffer, fileName: file.originalname })
+        ));
+        product.images = newImages;
+    }
+
+    await product.save();
+
+    return res.status(200).json({
+        message: "Product updated successfully",
+        success: true,
+        product,
+    });
+})
+
+export const deleteProduct = asyncHandler(async (req, res) => {
+    const { productId } = req.params;
+
+    const product = await productModel.findOneAndDelete({
+        _id: productId,
+        seller: req.user._id,
+    });
+
+    if (!product) {
+        return res.status(404).json({
+            message: "Product not found",
+            success: false,
+        });
+    }
+
+    return res.status(200).json({
+        message: "Product deleted successfully",
+        success: true,
+    });
+})

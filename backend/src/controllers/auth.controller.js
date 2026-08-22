@@ -1,6 +1,7 @@
 import userModel from "../models/user.model.js";
 import jwt from "jsonwebtoken";
 import { config } from "../config/config.js";
+import asyncHandler from "../utils/asyncHandler.js";
 
 
 async function sendTokenResponse(user, res, message) {
@@ -30,6 +31,7 @@ async function sendTokenResponse(user, res, message) {
     })
 
 }
+
 
 
 export const register = async (req,res) =>{
@@ -64,7 +66,7 @@ export const register = async (req,res) =>{
 
 
 
-export const login = async (req, res) => {
+export const login = asyncHandler(async (req, res) => {
     const { email, password } = req.body;
 
     const user = await userModel.findOne({ email });
@@ -80,14 +82,16 @@ export const login = async (req, res) => {
     }
 
     await sendTokenResponse(user, res, "User logged in successfully")
-}
+})
 
-export const googleCallback = async (req, res) => {
-    console.log(req.user)
+export const logout = (req, res) => {
+    res.clearCookie("token", { httpOnly: true, sameSite: "lax" });
+    res.status(200).json({ message: "Logged out successfully", success: true });
+};
+
+export const googleCallback = asyncHandler(async (req, res) => {
     const { id, displayName, emails, photos } = req.user
     const email = emails[ 0 ].value;
-    const profilePic = photos[ 0 ].value;
-
 
     let user = await userModel.findOne({
         email
@@ -101,20 +105,27 @@ export const googleCallback = async (req, res) => {
         })
     }
 
-
     const token = jwt.sign({
         id: user._id,
     }, config.JWT_SECRET, {
         expiresIn: "7d"
     })
 
-    res.cookie("token", token)
+    res.cookie("token", token, {
+        httpOnly: true,
+        sameSite: "lax",
+        maxAge: 7 * 24 * 60 * 60 * 1000
+    })
 
-    res.redirect("http://localhost:5173/")
-}
+    const redirectBase = config.NODE_ENV === "production"
+        ? process.env.CLIENT_URL || "/"
+        : "http://localhost:5173";
+
+    res.redirect(redirectBase + "/")
+})
 
 
-export const getMe = async (req, res) => {
+export const getMe = asyncHandler(async (req, res) => {
     const user = req.user;
 
     res.status(200).json({
@@ -128,4 +139,4 @@ export const getMe = async (req, res) => {
             role: user.role
         }
     })
-}
+})

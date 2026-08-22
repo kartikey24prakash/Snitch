@@ -1,6 +1,7 @@
-import { setError, setLoading, setUser } from "../state/auth.slice"
-import { register, login, getMe } from "../service/auth.api"
+import { setError, setLoading, setUser, logout as logoutAction } from "../state/auth.slice"
+import { register, login, getMe, logout } from "../service/auth.api"
 import { useDispatch } from "react-redux"
+import { clearCart } from "../../cart/state/cart.slice"
 
 
 
@@ -36,6 +37,17 @@ export const useAuth = () => {
         }
     }
 
-    return { handleRegister, handleLogin, handleGetMe }
+    async function handleLogout() {
+        try {
+            await logout()
+        } catch (err) {
+            console.log(err)
+        } finally {
+            dispatch(logoutAction())
+            dispatch(clearCart())
+        }
+    }
+
+    return { handleRegister, handleLogin, handleGetMe, handleLogout }
 
 }
