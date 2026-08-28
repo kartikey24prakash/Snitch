@@ -11,7 +11,7 @@ import Cart from "../features/cart/pages/Cart";
 import OrderSuccess from "../features/cart/pages/OrderSuccess";
 import OrderHistory from "../features/cart/pages/OrderHistory";
 import Profile from "../features/auth/pages/Profile";
-import AppLayout from "./Applayout";
+import AppLayout from "./AppLayout";
 
 export const routes = createBrowserRouter([
     {

@@ -1,3 +1,4 @@
+import path from "path";
 import express from "express";
 import cookieParser from "cookie-parser";
 import morgan from "morgan";
@@ -45,7 +46,7 @@ passport.use(new GoogleStrategy({
     return done(null, profile);
 }))
 
-app.get("/", (_req, res) => {
+app.get("/api/health", (_req, res) => {
     res.status(200).json({ message: "Server is running" });
 });
 
@@ -93,6 +94,16 @@ const autocart = new AutoCartGateway({
 });
 
 app.use("/api/autocart", autocart.createRouter());
+
+const _dirname = path.resolve();
+
+// Serve static files from the public directory
+app.use(express.static(path.join(_dirname, "/public")));
+
+// Catch-all route to serve the frontend application
+app.use((req, res) => {
+    res.sendFile(path.resolve(_dirname, "public", "index.html"));
+});
 
 // Global error handler
 app.use((err, req, res, next) => {
