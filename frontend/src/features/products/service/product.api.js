@@ -17,8 +17,10 @@ export async function getSellerProduct() {
     return response.data
 }
 
-export async function getAllProducts() {
-    const response = await productApiInstance.get("/")
+export async function getAllProducts({ search = '', page = 1, limit = 20 } = {}) {
+    const response = await productApiInstance.get("/", {
+        params: { search, page, limit }
+    })
     return response.data
 }
 

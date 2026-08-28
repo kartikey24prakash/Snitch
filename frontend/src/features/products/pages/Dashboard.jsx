@@ -1,16 +1,49 @@
-import React, { useEffect } from 'react';
+import React, { useEffect, useState, useMemo } from 'react';
 import { useProduct } from '../hooks/useProduct';
 import { useSelector } from 'react-redux';
 import { useNavigate } from 'react-router';
+import Skeleton from '../../Shared/Components/Skeleton';
+import EmptyState from '../../Shared/Components/EmptyState';
+import { isOutOfStock } from '../../Shared/utils/stockUtils';
 
 const Dashboard = () => {
     const { handleGetSellerProduct } = useProduct();
-    const sellerProducts = useSelector(state => state.product.sellerProducts);
+    const sellerProducts = useSelector(state => state.product.sellerProducts || []);
     const navigate = useNavigate();
+    const [isLoading, setIsLoading] = useState(true);
 
     useEffect(() => {
-        handleGetSellerProduct();
+        let ignore = false;
+        async function fetchSellerProducts() {
+            setIsLoading(true);
+            try {
+                await handleGetSellerProduct();
+            } catch (err) {
+                console.error("Failed to fetch seller products", err);
+            } finally {
+                if (!ignore) setIsLoading(false);
+            }
+        }
+        fetchSellerProducts();
+        return () => { ignore = true; };
     }, []);
+
+    // ── Compute Stats Bar ──
+    const stats = useMemo(() => {
+        const totalListings = sellerProducts.length;
+        const totalVariants = sellerProducts.reduce((acc, p) => acc + (p.variants?.length || 0), 0);
+        const totalStock = sellerProducts.reduce((acc, p) => {
+            if (p.variants && p.variants.length > 0) {
+                return acc + p.variants.reduce((vAcc, v) => vAcc + (v.stock || 0), 0);
+            }
+            return acc + (p.stock || 0);
+        }, 0);
+        const avgPrice = totalListings > 0
+            ? Math.round(sellerProducts.reduce((acc, p) => acc + (p.price?.amount || 0), 0) / totalListings)
+            : 0;
+
+        return { totalListings, totalVariants, totalStock, avgPrice };
+    }, [sellerProducts]);
 
     return (
         <>
@@ -30,7 +63,7 @@ const Dashboard = () => {
                     <div className="pt-10 pb-0 flex items-center gap-5">
                         <button
                             onClick={() => navigate(-1)}
-                            className="text-lg transition-colors duration-200 leading-none"
+                            className="text-lg transition-colors duration-200 leading-none cursor-pointer"
                             style={{ color: '#B5ADA3' }}
                             aria-label="Go back"
                             onMouseEnter={e => e.currentTarget.style.color = '#C9A96E'}
@@ -42,12 +75,12 @@ const Dashboard = () => {
                             className="text-xs font-medium tracking-[0.32em] uppercase"
                             style={{ fontFamily: "'Cormorant Garamond', serif", color: '#C9A96E' }}
                         >
-                            Snitch.
+                            Snitch Seller Vault
                         </span>
                     </div>
 
                     {/* ── Page Header ── */}
-                    <div className="pt-10 pb-10 flex flex-col md:flex-row md:items-end justify-between gap-6 overflow-hidden">
+                    <div className="pt-10 pb-8 flex flex-col md:flex-row md:items-end justify-between gap-6 overflow-hidden">
                         <div>
                             <h1
                                 className="text-4xl lg:text-5xl font-light leading-tight"
@@ -61,7 +94,7 @@ const Dashboard = () => {
 
                         <button
                             onClick={() => navigate('/seller/create-product')}
-                            className="py-4 px-8 text-[11px] uppercase tracking-[0.3em] font-medium transition-all duration-300 w-full md:w-auto text-center"
+                            className="py-4 px-8 text-[11px] uppercase tracking-[0.3em] font-medium transition-all duration-300 w-full md:w-auto text-center cursor-pointer"
                             style={{
                                 backgroundColor: '#1b1c1a',
                                 color: '#fbf9f6',
@@ -80,26 +113,71 @@ const Dashboard = () => {
                         </button>
                     </div>
 
-                    {/* ── Product Grid ── */}
-                    {sellerProducts && sellerProducts.length > 0 ? (
+                    {/* ── Stats Bar ── */}
+                    <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-14">
+                        {[
+                            { label: 'Total Listings', value: stats.totalListings },
+                            { label: 'Active Variants', value: stats.totalVariants },
+                            { label: 'Total Stock Units', value: stats.totalStock },
+                            { label: 'Avg Piece Price', value: `INR ${stats.avgPrice.toLocaleString()}` },
+                        ].map((stat, idx) => (
+                            <div
+                                key={idx}
+                                className="p-6 transition-all duration-300 border border-transparent hover:border-[#e4e2df]"
+                                style={{ backgroundColor: '#f5f3f0' }}
+                            >
+                                <p className="text-[9px] uppercase tracking-[0.2em] mb-2 font-medium" style={{ color: '#7A6E63' }}>
+                                    {stat.label}
+                                </p>
+                                <p className="text-3xl font-light" style={{ fontFamily: "'Cormorant Garamond', serif", color: '#1b1c1a' }}>
+                                    {isLoading ? '—' : stat.value}
+                                </p>
+                            </div>
+                        ))}
+                    </div>
+
+                    {/* ── Product Grid or Skeletons ── */}
+                    {isLoading ? (
+                        <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-16 pb-24">
+                            {Array.from({ length: 4 }).map((_, i) => (
+                                <Skeleton key={i} variant="product-card" />
+                            ))}
+                        </div>
+                    ) : sellerProducts && sellerProducts.length > 0 ? (
                         <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-x-8 gap-y-16 pb-24">
                             {sellerProducts.map(product => {
                                 const imageUrl = product.images && product.images.length > 0
                                     ? product.images[0].url
-                                    : '/snitch_editorial_warm.png'; // Fallback to our warm editorial
+                                    : '/snitch_editorial_warm.png';
+
+                                const outOfStock = isOutOfStock(product);
 
                                 return (
                                     <div
                                         onClick={() => { navigate(`/seller/product/${product._id}`) }}
-                                        key={product._id} className="group cursor-pointer flex flex-col">
-                                        
+                                        key={product._id}
+                                        className="group cursor-pointer flex flex-col"
+                                    >
                                         {/* Image Container */}
-                                        <div className="aspect-[4/5] overflow-hidden mb-6" style={{ backgroundColor: '#f5f3f0' }}>
+                                        <div className="aspect-[4/5] overflow-hidden mb-6 relative" style={{ backgroundColor: '#f5f3f0' }}>
                                             <img
                                                 src={imageUrl}
                                                 alt={product.title}
                                                 className="w-full h-full object-cover transition-transform duration-700 group-hover:scale-105"
                                             />
+                                            {outOfStock && (
+                                                <div
+                                                    className="absolute inset-0 flex items-center justify-center"
+                                                    style={{ backgroundColor: 'rgba(251,249,246,0.75)' }}
+                                                >
+                                                    <span
+                                                        className="text-[9px] uppercase tracking-[0.25em] font-medium px-3 py-1 border"
+                                                        style={{ color: '#7A6E63', borderColor: '#d0c5b5', backgroundColor: '#fbf9f6' }}
+                                                    >
+                                                        Out of Stock
+                                                    </span>
+                                                </div>
+                                            )}
                                         </div>
 
                                         {/* Product Details */}
@@ -120,12 +198,15 @@ const Dashboard = () => {
                                                 {product.description}
                                             </p>
 
-                                            <div className="mt-2">
+                                            <div className="mt-2 flex items-center justify-between">
                                                 <span
                                                     className="text-[10px] uppercase tracking-[0.2em] font-medium"
                                                     style={{ color: '#1b1c1a' }}
                                                 >
                                                     {product.price?.currency} {product.price?.amount?.toLocaleString()}
+                                                </span>
+                                                <span className="text-[10px] uppercase tracking-[0.15em]" style={{ color: '#C9A96E' }}>
+                                                    {product.variants?.length || 0} variants
                                                 </span>
                                             </div>
                                         </div>
@@ -134,11 +215,13 @@ const Dashboard = () => {
                             })}
                         </div>
                     ) : (
-                        <div className="py-24 text-center flex flex-col items-center">
-                            <span className="text-[10px] uppercase tracking-[0.2em] font-medium mb-4" style={{ color: '#C9A96E' }}>Empty Vault</span>
-                            <p className="max-w-md mx-auto text-lg leading-relaxed" style={{ fontFamily: "'Cormorant Garamond', serif", color: '#7A6E63' }}>
-                                You haven't added any curated pieces to your archive yet. Begin by creating a new listing.
-                            </p>
+                        <div className="pb-24">
+                            <EmptyState
+                                icon="box"
+                                title="Empty Vault"
+                                description="You haven't added any curated pieces to your archive yet. Begin by creating a new listing."
+                                action={{ label: "Create First Listing", to: "/seller/create-product" }}
+                            />
                         </div>
                     )}
                 </div>

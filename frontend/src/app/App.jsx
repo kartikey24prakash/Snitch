@@ -4,10 +4,10 @@ import { routes } from './app.routes'
 import { useSelector } from 'react-redux'
 import { useAuth } from '../features/auth/hook/useAuth'
 import { useEffect } from 'react'
+import { ToastProvider } from '../features/Shared/context/ToastContext'
 
 
 function App() {
-
 
   const { handleGetMe } = useAuth()
 
@@ -20,9 +20,9 @@ function App() {
   }, [])
 
   return (
-    <>
+    <ToastProvider>
       <RouterProvider router={routes} />
-    </>
+    </ToastProvider>
   )
 }
 

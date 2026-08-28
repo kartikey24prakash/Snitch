@@ -2,7 +2,9 @@ import React, { useEffect, useState } from 'react'
 import { useSelector } from 'react-redux'
 import { useCart } from '../hook/useCart'
 import { Link, useNavigate } from 'react-router'
-import {useRazorpay} from "react-razorpay"
+import { useRazorpay } from "react-razorpay"
+import { useToast } from '../../Shared/context/ToastContext'
+import EmptyState from '../../Shared/Components/EmptyState'
 
 /* ─── Inline styles & tokens matching the "Avenue Montaigne" design system ─── */
 const tokens = {
@@ -30,6 +32,8 @@ const Cart = () => {
     const navigate = useNavigate()
     const { error, isLoading, Razorpay } = useRazorpay();
     const user = useSelector(state => state.auth.user)
+
+    const { showToast } = useToast()
 
     /* Local quantity state — key: cartItem._id, value: number */
     const [ quantities, setQuantities ] = useState({})
@@ -85,63 +89,72 @@ const Cart = () => {
      async function handleCheckout() {
         const { line1, city, state: addrState, pincode } = shippingAddress
         if (!line1 || !city || !addrState || !pincode) {
-            setAddressError('Please fill in all required address fields before proceeding.')
+            const msg = 'Please fill in all required address fields before proceeding.'
+            setAddressError(msg)
+            showToast(msg, 'error')
             return
         }
         setAddressError('')
 
-        const order = await handleCreateCartOrder({ shippingAddress })
-        console.log(order)
+        try {
+            const order = await handleCreateCartOrder({ shippingAddress })
+            console.log(order)
 
-        const options = {
-            key: "rzp_test_TOZjfrDBXXsQ78",
-            amount: order.amount, // Amount in paise
-            currency: order.currency,
-            name: "Snitch",
-            description: "Test Transaction",
-            order_id: order.id, // Generate order_id on server
-            handler: async (response) => {
+            const options = {
+                key: "rzp_test_TOZjfrDBXXsQ78",
+                amount: order.amount, // Amount in paise
+                currency: order.currency,
+                name: "Snitch",
+                description: "Test Transaction",
+                order_id: order.id, // Generate order_id on server
+                handler: async (response) => {
+                    const verification = await handleVerifyCartOrder(response)
 
-                const verification = await handleVerifyCartOrder(response)
+                    if (verification?.success) {
+                        showToast("Payment verified! Order confirmed.", "success")
+                        const orderSummary = {
+                            orderId: response?.razorpay_order_id,
+                            paymentId: response?.razorpay_payment_id,
+                            totalPrice: cart?.totalPrice ?? 0,
+                            currency: cart?.currency ?? 'INR',
+                            items: (cart?.items ?? []).map(item => {
+                                const variantDetail = getVariantDetails(item.product, item.variant)
+                                const displayPrice = item.price ?? variantDetail?.price ?? item.product?.price
 
-                if (verification?.success) {
-                    const orderSummary = {
-                        orderId: response?.razorpay_order_id,
-                        paymentId: response?.razorpay_payment_id,
-                        totalPrice: cart?.totalPrice ?? 0,
-                        currency: cart?.currency ?? 'INR',
-                        items: (cart?.items ?? []).map(item => {
-                            const variantDetail = getVariantDetails(item.product, item.variant)
-                            const displayPrice = item.price ?? variantDetail?.price ?? item.product?.price
+                                return {
+                                    id: `${item.product?._id}-${item.variant}`,
+                                    title: item.product?.title,
+                                    quantity: item.quantity,
+                                    image: getDisplayImage(item.product, variantDetail),
+                                    attributes: variantDetail?.attributes ?? {},
+                                    price: displayPrice,
+                                }
+                            }),
+                        }
 
-                            return {
-                                id: `${item.product?._id}-${item.variant}`,
-                                title: item.product?.title,
-                                quantity: item.quantity,
-                                image: getDisplayImage(item.product, variantDetail),
-                                attributes: variantDetail?.attributes ?? {},
-                                price: displayPrice,
-                            }
-                        }),
+                        navigate(`/order-success?order_id=${response?.razorpay_order_id}`, {
+                            state: { orderSummary },
+                        })
+                    } else {
+                        showToast("Payment verification failed", "error")
                     }
+                },
+                prefill: {
+                    name: user?.fullname,
+                    email: user?.email,
+                    contact: user?.contact,
+                },
+                theme: {
+                    color: tokens.primary,
+                },
+            };
 
-                    navigate(`/order-success?order_id=${response?.razorpay_order_id}`, {
-                        state: { orderSummary },
-                    })
-                }
-            },
-            prefill: {
-                name: user?.fullname,
-                email: user?.email,
-                contact: user?.contact,
-            },
-            theme: {
-                color: tokens.primary,
-            },
-        };
-
-        const razorpayInstance = new Razorpay(options);
-        razorpayInstance.open();
+            const razorpayInstance = new Razorpay(options);
+            razorpayInstance.open();
+        } catch (err) {
+            console.error(err)
+            showToast("Failed to initiate payment", "error")
+        }
     }
 
 
@@ -154,43 +167,15 @@ const Cart = () => {
                     rel="stylesheet"
                 />
                 <div
-                    className="min-h-screen flex flex-col"
+                    className="min-h-screen flex flex-col justify-center items-center px-6"
                     style={{ backgroundColor: tokens.surface, fontFamily: "'Inter', sans-serif" }}
                 >
-                    
-
-                    <div className="flex-1 flex flex-col items-center justify-center gap-6 pb-24 px-8">
-                        <p
-                            className="text-5xl md:text-6xl font-light leading-tight"
-                            style={{ fontFamily: "'Cormorant Garamond', serif", color: tokens.onSurface }}
-                        >
-                            Your selection is empty.
-                        </p>
-                        <p
-                            className="text-[10px] uppercase tracking-[0.22em]"
-                            style={{ color: tokens.muted }}
-                        >
-                            Curate your collection
-                        </p>
-                        <Link
-                            to="/"
-                            className="mt-4 px-10 py-4 text-[11px] uppercase tracking-[0.25em] font-medium transition-all duration-300"
-                            style={{
-                                backgroundColor: tokens.onSurface,
-                                color: tokens.surface,
-                            }}
-                            onMouseEnter={e => {
-                                e.currentTarget.style.backgroundColor = tokens.primary
-                                e.currentTarget.style.color = tokens.onSurface
-                            }}
-                            onMouseLeave={e => {
-                                e.currentTarget.style.backgroundColor = tokens.onSurface
-                                e.currentTarget.style.color = tokens.surface
-                            }}
-                        >
-                            Explore the Archive
-                        </Link>
-                    </div>
+                    <EmptyState
+                        icon="bag"
+                        title="Your selection is empty."
+                        description="Explore our curated archive of minimalist pieces and add to your bag."
+                        action={{ label: "Explore the Archive", to: "/" }}
+                    />
                 </div>
             </>
         )
@@ -381,8 +366,15 @@ const Cart = () => {
                                                     {/* Remove */}
                                                     <button
                                                         id={`remove-${_id}`}
-                                                        onClick={()=>handleRemoveCartItem({productId:_id,variantId})}
-                                                        className="text-[10px] uppercase tracking-[0.22em] font-medium transition-all duration-200 hover:underline hover:opacity-70"
+                                                        onClick={async () => {
+                                                            try {
+                                                                await handleRemoveCartItem({ productId: _id, variantId })
+                                                                showToast(`Removed piece from bag`, 'info')
+                                                            } catch {
+                                                                showToast('Failed to remove piece', 'error')
+                                                            }
+                                                        }}
+                                                        className="text-[10px] uppercase tracking-[0.22em] font-medium transition-all duration-200 hover:underline hover:opacity-70 cursor-pointer"
                                                         style={{ color: tokens.muted }}
                                                     >
                                                         Remove

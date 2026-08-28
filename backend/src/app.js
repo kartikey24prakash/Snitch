@@ -10,6 +10,9 @@ import passport from "passport";
 import { Strategy as GoogleStrategy } from "passport-google-oauth20"
 import { config } from "./config/config.js";
 import rateLimit from "express-rate-limit";
+import { AutoCartGateway } from './autocartSdk.js';
+import productModel from "./models/product.model.js"
+
 
 const app = express();
 
@@ -52,6 +55,44 @@ app.use("/api/products", productRouter);
 
 app.use("/api/cart", cartRouter);
 app.use("/api/orders", orderRouter);
+
+
+const autocart = new AutoCartGateway({
+  merchantKey: 'merch_test_123',
+  merchantSecret: 'super_secret_key_999',
+  nexusUrl: 'http://localhost:5000', 
+  
+  fetchCatalog: async () => {
+    const allProducts = await productModel.find();
+    
+    return allProducts.map(p => {
+      // Sum the stock of all variants
+      const totalStock = p.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) || 0;
+      
+      return { 
+        sku: p._id.toString(), 
+        name: p.title, 
+        price: p.price.amount, 
+        stock: totalStock // Using the calculated total!
+      };
+    }); 
+  },
+  
+  fetchProduct: async (sku) => {
+    const p = await productModel.findById(sku);
+    if (!p) return null;
+    
+    const totalStock = p.variants?.reduce((sum, v) => sum + (v.stock || 0), 0) || 0;
+    
+    return { 
+      sku: p._id.toString(), 
+      price: p.price.amount, 
+      stock: totalStock 
+    };
+  }
+});
+
+app.use("/api/autocart", autocart.createRouter());
 
 // Global error handler
 app.use((err, req, res, next) => {

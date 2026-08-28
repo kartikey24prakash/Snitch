@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from "../hook/useAuth";
 import { useNavigate } from "react-router";
+import { useToast } from '../../Shared/context/ToastContext';
 import ContinueWithGoogle from '../components/ContinueWithGoogle';
 
 const Login = () => {
     const { handleLogin } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
 
     const [ formData, setFormData ] = useState({
@@ -21,13 +23,15 @@ const Login = () => {
         e.preventDefault();
         try {
             const user = await handleLogin({ email: formData.email, password: formData.password });
-            if (user.role == "buyer") {
-                navigate("/");
-            } else if (user.role == "seller") {
+            showToast(`Welcome back, ${user.fullname || 'User'}`, 'success');
+            if (user.role == "seller") {
                 navigate("/seller/dashboard");
+            } else {
+                navigate("/");
             }
         } catch (error) {
             console.error("Login failed", error);
+            showToast(error.response?.data?.message || "Invalid email or password", "error");
         }
     };
 

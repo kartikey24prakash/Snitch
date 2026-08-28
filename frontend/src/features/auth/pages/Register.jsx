@@ -1,10 +1,12 @@
 import React, { useState } from 'react';
 import { useAuth } from "../hook/useAuth";
 import { useNavigate } from 'react-router';
+import { useToast } from '../../Shared/context/ToastContext';
 import ContinueWithGoogle from '../components/ContinueWithGoogle';
 
 const Register = () => {
     const { handleRegister } = useAuth();
+    const { showToast } = useToast();
     const navigate = useNavigate();
 
     const [formData, setFormData] = useState({
@@ -22,14 +24,24 @@ const Register = () => {
 
     const handleSubmit = async (e) => {
         e.preventDefault();
-        await handleRegister({
-            email: formData.email,
-            contact: formData.contactNumber,
-            password: formData.password,
-            isSeller: formData.isSeller,
-            fullname: formData.fullName
-        });
-        navigate("/");
+        try {
+            const user = await handleRegister({
+                email: formData.email,
+                contact: formData.contactNumber,
+                password: formData.password,
+                isSeller: formData.isSeller,
+                fullname: formData.fullName
+            });
+            showToast(`Welcome to Snitch, ${formData.fullName}!`, 'success');
+            if (formData.isSeller) {
+                navigate("/seller/dashboard");
+            } else {
+                navigate("/");
+            }
+        } catch (err) {
+            console.error(err);
+            showToast(err.response?.data?.message || "Registration failed. Please check details.", "error");
+        }
     };
 
     const inputStyle = {
@@ -259,7 +271,7 @@ const Register = () => {
                             {/* Sign Up Button */}
                             <button
                                 type="submit"
-                                className="w-full py-3 text-[11px] uppercase tracking-[0.25em] font-medium transition-all duration-300 mt-1"
+                                className="w-full py-3 text-[11px] uppercase tracking-[0.25em] font-medium transition-all duration-300 mt-1 cursor-pointer"
                                 style={{ backgroundColor: '#1b1c1a', color: '#fbf9f6', fontFamily: "'Inter', sans-serif" }}
                                 onMouseEnter={e => {
                                     e.currentTarget.style.backgroundColor = '#C9A96E';

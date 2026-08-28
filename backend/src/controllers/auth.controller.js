@@ -1,5 +1,6 @@
 import userModel from "../models/user.model.js";
 import jwt from "jsonwebtoken";
+import bcrypt from "bcrypt";
 import { config } from "../config/config.js";
 import asyncHandler from "../utils/asyncHandler.js";
 
@@ -136,7 +137,49 @@ export const getMe = asyncHandler(async (req, res) => {
             email: user.email,
             contact: user.contact,
             fullname: user.fullname,
-            role: user.role
+            role: user.role,
+            googleId: user.googleId,
+            createdAt: user.createdAt
         }
     })
 })
+
+export const updateMe = asyncHandler(async (req, res) => {
+    const { fullname, contact } = req.body;
+
+    const user = await userModel.findByIdAndUpdate(
+        req.user._id,
+        { ...(fullname && { fullname }), ...(contact && { contact }) },
+        { new: true, runValidators: true }
+    ).select("-password");
+
+    return res.status(200).json({
+        message: "Profile updated successfully",
+        success: true,
+        user,
+    });
+});
+
+export const changePassword = asyncHandler(async (req, res) => {
+    const { currentPassword, newPassword } = req.body;
+
+    if (!currentPassword || !newPassword) {
+        return res.status(400).json({ message: "Both passwords are required", success: false });
+    }
+
+    const user = await userModel.findById(req.user._id);
+
+    if (!user.password) {
+        return res.status(400).json({ message: "Account uses Google sign-in. Cannot change password.", success: false });
+    }
+
+    const isMatch = await bcrypt.compare(currentPassword, user.password);
+    if (!isMatch) {
+        return res.status(400).json({ message: "Current password is incorrect", success: false });
+    }
+
+    user.password = await bcrypt.hash(newPassword, 10);
+    await user.save();
+
+    return res.status(200).json({ message: "Password changed successfully", success: true });
+});

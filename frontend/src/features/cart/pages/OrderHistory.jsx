@@ -1,6 +1,10 @@
 import React, { useEffect, useState } from 'react'
 import { Link } from 'react-router'
 import { getOrders, cancelOrderApi } from '../services/order.api'
+import OrderStatusStepper from '../components/OrderStatusStepper'
+import Skeleton from '../../Shared/Components/Skeleton'
+import EmptyState from '../../Shared/Components/EmptyState'
+import { useToast } from '../../Shared/context/ToastContext'
 
 const tokens = {
     surface: '#fbf9f6',
@@ -35,6 +39,7 @@ const formatAttributes = (attributes = {}) => {
 const OrderHistory = () => {
     const [orders, setOrders] = useState([])
     const [isLoading, setIsLoading] = useState(true)
+    const { showToast } = useToast()
 
     useEffect(() => {
         let ignore = false
@@ -69,8 +74,9 @@ const OrderHistory = () => {
             setOrders(prev => prev.map(o =>
                 o._id === orderId ? { ...o, status: 'cancelled' } : o
             ))
+            showToast('Order cancelled successfully', 'info')
         } catch (_err) {
-            // silent — status stays unchanged
+            showToast('Failed to cancel order', 'error')
         }
     }
 
@@ -82,43 +88,40 @@ const OrderHistory = () => {
             />
             <div className="min-h-screen pb-24" style={{ backgroundColor: tokens.surface, fontFamily: "'Inter', sans-serif" }}>
                 <main className="max-w-6xl mx-auto px-6 md:px-12 lg:px-24 pt-12 lg:pt-20">
-                    <div className="mb-10 space-y-3">
+                    <div className="mb-12 space-y-3">
                         <p className="text-[10px] uppercase tracking-[0.24em]" style={{ color: tokens.secondary }}>
-                            Your Orders
+                            Your Acquisitions
                         </p>
                         <h1 className="text-5xl md:text-6xl font-light" style={{ fontFamily: "'Cormorant Garamond', serif", color: tokens.onSurface }}>
                             Order History
                         </h1>
                         <p style={{ color: tokens.onSurfaceVariant }}>
-                            Every confirmed purchase is saved here after payment completes.
+                            Every confirmed piece is tracked and archived here following payment completion.
                         </p>
                     </div>
 
                     {isLoading ? (
-                        <div className="p-8" style={{ backgroundColor: tokens.surfaceLow, color: tokens.onSurfaceVariant }}>
-                            Loading your orders...
+                        <div className="space-y-6">
+                            {Array.from({ length: 3 }).map((_, i) => (
+                                <Skeleton key={i} variant="order-card" />
+                            ))}
                         </div>
                     ) : orders.length === 0 ? (
-                        <div className="p-10 space-y-4" style={{ backgroundColor: tokens.surfaceLow }}>
-                            <p className="text-3xl font-light" style={{ fontFamily: "'Cormorant Garamond', serif", color: tokens.onSurface }}>
-                                No confirmed orders yet.
-                            </p>
-                            <p style={{ color: tokens.onSurfaceVariant }}>
-                                Once checkout is completed successfully, your order will move from the cart into this history page.
-                            </p>
-                            <Link
-                                to="/"
-                                className="inline-block px-8 py-4 text-[11px] uppercase tracking-[0.2em]"
-                                style={{ backgroundColor: tokens.onSurface, color: tokens.surface }}
-                            >
-                                Start Shopping
-                            </Link>
+                        <div className="p-10" style={{ backgroundColor: tokens.surfaceLow }}>
+                            <EmptyState
+                                icon="receipt"
+                                title="No confirmed orders yet."
+                                description="Once checkout is completed successfully, your acquired pieces will appear in this history."
+                                action={{ label: "Start Shopping", to: "/" }}
+                            />
                         </div>
                     ) : (
-                        <div className="space-y-6">
+                        <div className="space-y-8">
                             {orders.map(order => (
                                 <section key={order._id} className="p-6 md:p-8 space-y-6" style={{ backgroundColor: tokens.surfaceLow }}>
-                                    <div className="flex flex-col md:flex-row md:items-center md:justify-between gap-4" style={{ borderBottom: `1px solid ${tokens.outlineVariant}`, paddingBottom: '1rem' }}>
+                                    
+                                    {/* Order Header */}
+                                    <div className="flex flex-col md:flex-row md:items-start md:justify-between gap-4" style={{ borderBottom: `1px solid ${tokens.outlineVariant}`, paddingBottom: '1.25rem' }}>
                                         <div className="space-y-1">
                                             <p className="text-[10px] uppercase tracking-[0.22em]" style={{ color: tokens.secondary }}>
                                                 Order Reference
@@ -126,16 +129,19 @@ const OrderHistory = () => {
                                             <h2 className="text-2xl" style={{ fontFamily: "'Cormorant Garamond', serif", color: tokens.primaryDark }}>
                                                 #{order.razorpay?.orderId || order._id}
                                             </h2>
+                                            <p className="text-xs" style={{ color: tokens.muted }}>Placed on {formatDate(order.createdAt)}</p>
                                         </div>
-                                        <div className="text-sm space-y-1" style={{ color: tokens.onSurfaceVariant }}>
-                                            <p>Placed on {formatDate(order.createdAt)}</p>
-                                            <p>Status: <span style={{ color: tokens.onSurface }}>{order.status}</span></p>
-                                            <p>Total: <span style={{ color: tokens.onSurface }}>{formatCurrency(order.price?.amount, order.price?.currency)}</span></p>
+
+                                        <div className="text-right space-y-1">
+                                            <p className="text-[10px] uppercase tracking-[0.18em]" style={{ color: tokens.secondary }}>Total Paid</p>
+                                            <p className="text-lg font-medium" style={{ color: tokens.onSurface }}>
+                                                {formatCurrency(order.price?.amount, order.price?.currency)}
+                                            </p>
                                             {order.status === 'confirmed' && (
                                                 <button
                                                     onClick={() => handleCancel(order._id)}
-                                                    className="mt-2 text-[10px] uppercase tracking-[0.18em] underline"
-                                                    style={{ color: '#c0392b' }}
+                                                    className="text-[10px] uppercase tracking-[0.18em] underline cursor-pointer hover:opacity-80"
+                                                    style={{ color: '#8b2a2a' }}
                                                 >
                                                     Cancel Order
                                                 </button>
@@ -143,7 +149,28 @@ const OrderHistory = () => {
                                         </div>
                                     </div>
 
-                                    <div className="space-y-4">
+                                    {/* ── Status Progress Stepper ── */}
+                                    <div className="py-2 px-2" style={{ backgroundColor: tokens.surface, border: `1px solid ${tokens.surfaceHighest}` }}>
+                                        <OrderStatusStepper status={order.status} />
+                                    </div>
+
+                                    {/* Delivery Address (if provided) */}
+                                    {order.shippingAddress && (
+                                        <div className="text-xs p-4 border" style={{ backgroundColor: tokens.surface, borderColor: tokens.surfaceHighest }}>
+                                            <p className="text-[9px] uppercase tracking-[0.18em] font-medium mb-1" style={{ color: tokens.secondary }}>
+                                                Shipping Destination
+                                            </p>
+                                            <p style={{ color: tokens.onSurface }}>
+                                                {order.shippingAddress.fullname && <span className="font-medium">{order.shippingAddress.fullname} · </span>}
+                                                {order.shippingAddress.line1}, {order.shippingAddress.line2 && `${order.shippingAddress.line2}, `}
+                                                {order.shippingAddress.city}, {order.shippingAddress.state} - {order.shippingAddress.pincode}
+                                                {order.shippingAddress.phone && ` · Tel: ${order.shippingAddress.phone}`}
+                                            </p>
+                                        </div>
+                                    )}
+
+                                    {/* Items List */}
+                                    <div className="space-y-4 pt-2">
                                         {(order.orderItems ?? []).map(item => (
                                             <div key={`${order._id}-${item.productId}-${item.variantId}`} className="flex gap-4 md:gap-6 items-center">
                                                 <div className="w-20 h-24 overflow-hidden flex-shrink-0" style={{ backgroundColor: tokens.surfaceHigh }}>

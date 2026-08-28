@@ -34,3 +34,13 @@ export async function logout() {
     const response = await authApiInstance.post("/logout")
     return response.data
 }
+
+export async function updateProfile({ fullname, contact }) {
+    const response = await authApiInstance.put('/me', { fullname, contact })
+    return response.data
+}
+
+export async function changePassword({ currentPassword, newPassword }) {
+    const response = await authApiInstance.put('/me/password', { currentPassword, newPassword })
+    return response.data
+}
